@@ -1,6 +1,8 @@
 using System.Reflection;
 using Social.Application.Extensions;
 using Social.Infrastructure.Extensions;
+using Social.Infrastructure.Persistence.Context;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using Social.API.Extensions;
 using Social.Domain.Extensions;
@@ -46,6 +48,8 @@ builder.Services.AddCors(options =>
 });
 
 builder.Services.AddControllers();
+builder.Services.AddHealthChecks()
+    .AddDbContextCheck<SocialDbContext>(tags: ["ready"]);
 builder.Services.AddOpenApi();
 
 
@@ -65,8 +69,6 @@ if (env.IsProduction())
     app.Services.ApplyPendingMigrations();
 }
 
-app.UseHttpsRedirection();
-
 app.UseCors("AllowElectron");
 
 app.UseAuthentication();
@@ -74,6 +76,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
 
 app.Run();
 
